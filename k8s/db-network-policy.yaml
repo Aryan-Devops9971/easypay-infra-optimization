@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-db
+  namespace: easypay
+spec:
+  podSelector:
+    matchLabels:
+      app: easypay-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: easypay-frontend
+      ports:
+        - protocol: TCP
+          port: 5432
