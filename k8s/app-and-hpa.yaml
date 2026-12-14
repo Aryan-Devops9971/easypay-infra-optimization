@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: easypay-config
+  namespace: easypay
+data:
+  APP_ENV: "production"
+  DB_HOST: "easypay-db-service"
+  HIGH_AVAILABILITY: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: easypay-frontend
+  namespace: easypay
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: easypay-frontend
+  template:
+    metadata:
+      labels:
+        app: easypay-frontend
+    spec:
+      containers:
+        - name: easypay-web
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: easypay-config
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: easypay-hpa
+  namespace: easypay
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: easypay-frontend
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
